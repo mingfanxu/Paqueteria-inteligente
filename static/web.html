@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paqueteria Inteligente</title> <!-- 智能快递签收识别仪 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                        danger: '#EF4444',
+                        neutral: '#64748B'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            }
+            .fade-in {
+                animation: fadeIn 0.5s ease-in-out;
+            }
+            @keyframes fadeIn {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 顶部导航 -->
+    <header class="bg-white shadow-md fixed top-0 left-0 right-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-box text-primary text-2xl"></i>
+                <h1 class="text-xl font-bold text-gray-800">Paqueteria Inteligente</h1> <!-- 智能快递签收识别仪 -->
+            </div>
+
+             <div class="flex items-center space-x-4">
+                <div class="text-gray-600 text-sm" id="user-info">
+                    <!-- 用户名会通过JS动态显示 -->
+                     <span id="currentUser"></span>
+                </div>
+                <button id="open-video-btn" class="bg-primary text-white px-3 py-1 rounded-md text-sm hover:bg-primary/90 transition-colors">
+                    <i class="fa fa-video-camera mr-1"></i> VIDEO TIEMPO REAL    <!-- 实时视频 -->
+                </button>
+                <button id="logout-btn" class="text-gray-600 hover:text-danger transition-colors">
+                    <i class="fa fa-sign-out mr-1"></i> LogOut   <!-- 退出登录 -->
+                </button>
+                <div class="text-gray-600 text-sm">
+                    <span id="current-time"></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="container mx-auto px-4 pt-20 pb-16">
+        <!-- 统计卡片 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white rounded-lg p-6 card-shadow">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-neutral text-sm">Depositos de hoy</p>  <!-- 今日存入 -->
+                        <h3 class="text-3xl font-bold text-primary mt-1" id="today-deposits">0</h3>
+                        <p class="text-neutral text-xs mt-1" id="today-date">Fecha estadistica:--</p> <!-- 统计日期 -->
+                    </div>
+                    <div class="bg-blue-100 p-3 rounded-full">
+                        <i class="fa fa-arrow-down text-primary text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg p-6 card-shadow">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-neutral text-sm">Retirado hoy</p> <!-- 今日取出 -->
+                        <h3 class="text-3xl font-bold text-danger mt-1" id="today-takeouts">0</h3>
+                    </div>
+                    <div class="bg-red-100 p-3 rounded-full">
+                        <i class="fa fa-arrow-up text-danger text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg p-6 card-shadow">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-neutral text-sm">Numero total de registros</p> <!-- 总记录数 -->
+                        <h3 class="text-3xl font-bold text-secondary mt-1" id="total-records">0</h3>
+                    </div>
+                    <div class="bg-green-100 p-3 rounded-full">
+                        <i class="fa fa-history text-secondary text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 筛选区域 -->
+        <div class="bg-white rounded-lg p-4 mb-6 card-shadow">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div class="flex items-center space-x-2">
+                    <i class="fa fa-filter text-neutral"></i>
+                    <h2 class="font-semibold">Filtrado de registros</h2>  <!-- 记录筛选 -->
+                </div>
+                <div class="flex flex-wrap gap-3">
+                    <select id="event-type" class="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
+                        <option value="all">所有类型/Todos tipo</option> <!-- 所有类型 -->
+                        <option value="deposit">仅存入/Deposito</option> <!-- 仅存入 -->
+                        <option value="takeout">仅取出/Sacar</option> <!-- 仅取出 -->
+                    </select>
+                    <input type="date" id="filter-date" class="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
+                    <button id="refresh-btn" class="bg-primary text-white px-4 py-2 rounded-md text-sm hover:bg-primary/90 transition-colors">
+                        <i class="fa fa-refresh mr-1"></i> 刷新/Refrescar
+                    </button>
+                    <button id="batch-delete-btn" class="bg-danger text-white px-4 py-2 rounded-md text-sm hover:bg-danger/90 transition-colors">
+                        <i class="fa fa-trash mr-1"></i> 批量删除/Eliminar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 记录列表 -->
+        <div class="bg-white rounded-lg overflow-hidden card-shadow">
+            <div class="p-4 border-b border-gray-100">
+                <h2 class="font-semibold flex items-center">
+                    <i class="fa fa-list-alt text-neutral mr-2"></i>
+                    Lista de registros de firmas <!-- 签收记录列表  -->
+                </h2>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-neutral uppercase tracking-wider">
+                                <input type="checkbox" id="select-all" class="rounded text-primary focus:ring-primary">
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-neutral uppercase tracking-wider">ID</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-neutral uppercase tracking-wider">类型/tipo</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-neutral uppercase tracking-wider">时间/Tiempo</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-neutral uppercase tracking-wider">照片/Imagen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="records-table" class="bg-white divide-y divide-gray-200">
+                        <!-- 记录将通过JavaScript动态加载 -->
+                        <tr>
+                            <td colspan="4" class="px-6 py-12 text-center text-neutral">
+                                <i class="fa fa-circle-o-notch fa-spin text-2xl mb-2 block"></i>
+                                Cargando registros... <!-- 加载记录中  -->
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- 分页 -->
+            <div class="px-6 py-4 border-t border-gray-100 flex justify-between items-center">
+                <div class="text-sm text-neutral">
+                    Mostrar <span id="shown-count">0</span> Tira,Total <span id="total-count">0</span> Tira
+                </div>
+                <div class="flex space-x-2">
+                    <button id="prev-page" class="px-3 py-1 border border-gray-300 rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        上一页/Pagina Anterior
+                    </button>
+                    <button id="next-page" class="px-3 py-1 border border-gray-300 rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        下一页/Pagina Siguiente
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 照片查看模态框 -->
+    <div id="photo-modal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] flex flex-col">
+            <div class="p-4 border-b border-gray-100 flex justify-between items-center">
+                <h3 class="font-semibold" id="modal-title">Cheque Imagen</h3> <!-- 照片查看  -->
+                <button id="close-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="flex-1 flex items-center justify-center p-4 overflow-hidden">
+                <img id="modal-image" src="" alt="快递照片" class="max-w-full max-h-[70vh] object-contain">
+            </div>
+            <div class="p-4 border-t border-gray-100 text-sm text-neutral">
+                <p id="modal-info">Tiempo de rodaje: </p> <!-- 拍摄时间  -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 实时视频弹窗 -->
+    <div id="video-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <!-- 半透明黑色背景 -->
+        <div class="absolute inset-0 bg-black/50" id="video-modal-backdrop"></div>
+        <!-- 视频内容区域 -->
+        <div class="relative bg-transparent w-full max-w-2xl z-10">
+            <!-- 关闭按钮 -->
+            <button id="close-video-btn" class="absolute -top-10 right-0 text-white bg-danger rounded-full w-8 h-8 flex items-center justify-center hover:bg-danger/90">
+                <i class="fa fa-times"></i>
+            </button>
+            <!-- 视频标题 -->
+            <h3 class="text-white text-center mb-4 text-xl font-bold">CAMARA TIEMPO REAL</h3>
+            <!-- 视频流容器 -->
+            <div class="bg-black/30 rounded-lg p-2">
+                <img id="live-video" src="" alt="实时视频流" style="width: 640px; height: 480px; border: 1px solid #333;">
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-white border-t border-gray-200 py-4">
+        <div class="container mx-auto px-4 text-center text-neutral text-sm">
+            <p>Paqueteria Inteligente &copy; <span id="current-year"></span></p>
+        </div>
+    </footer>
+
+    <!-- 删除函数 -->
+    <script>
+        function deleteRecord(recordId, imagePath) {
+            if (confirm('Estás seguro de que quieres eliminar este registro y su foto correspondiente?')) {   //确定要删除这条记录和对应的照片吗？
+                fetch(`${SERVER_URL}/api/records/${recordId}`, {
+                    method: 'DELETE'
+                })
+                .then(response => {
+                    if (response.ok) {
+                        alert('Eliminacion exitosa'); //删除成功
+                        loadRecords(); // 重新加载记录
+                        loadStatistics(); // 更新统计
+                    } else {
+                        alert('Fallo la eliminacion'); //删除失败
+                    }
+                })
+                .catch(error => {
+                    console.error('Error de eliminación:', error); //删除错误
+                    alert('Se produjo un error durante la eliminación'); //删除时发生错误
+                });
+            }
+        }
+    // 显示照片
+        function showPhoto(imagePath, eventType, timestamp) {
+            modalImage.src = `${SERVER_URL}/images/${imagePath}`;
+            modalTitle.textContent = eventType === 'deposit' ? '存入照片/Deposito imagen' : '取出照片/Sacar imagen';
+            modalInfo.textContent = `拍摄时间/Tiempo de rodaje: ${new Date(timestamp).toLocaleString('zh-CN')}`;
+            
+            photoModal.classList.remove('hidden');
+            photoModal.classList.add('flex');
+        }
+    </script>
+
+    <script>
+        // 配置服务器地址 - 请修改为你的树莓派IP
+        //const SERVER_URL = 'http://192.168.1.82:9000';
+        //const SERVER_URL = 'http://192.168.137.202:9999';
+        const SERVER_URL = 'http://192.168.1.80:9999';
+        const VIDEO_URL = 'http://192.168.1.84:8080';
+        // 远程访问 
+        //const SERVER_URL = 'http://100.119.131.203:9001';
+        //DDNS
+        //const SERVER_URL = 'http://camara123.ddns.net:9001'; 
+        // 全局变量
+        let currentPage = 1;
+        const recordsPerPage = 10;
+        let totalRecords = 0;
+        
+        // DOM元素
+        const recordsTable = document.getElementById('records-table');
+        const eventTypeSelect = document.getElementById('event-type');
+        const filterDateInput = document.getElementById('filter-date');
+        const refreshBtn = document.getElementById('refresh-btn');
+        const prevPageBtn = document.getElementById('prev-page');
+        const nextPageBtn = document.getElementById('next-page');
+        const shownCountEl = document.getElementById('shown-count');
+        const totalCountEl = document.getElementById('total-count');
+        const todayDepositsEl = document.getElementById('today-deposits');
+        const todayTakeoutsEl = document.getElementById('today-takeouts');
+        const totalRecordsEl = document.getElementById('total-records');
+        const currentTimeEl = document.getElementById('current-time');
+        const currentYearEl = document.getElementById('current-year');
+        const photoModal = document.getElementById('photo-modal');
+        const modalImage = document.getElementById('modal-image');
+        const modalTitle = document.getElementById('modal-title');
+        const modalInfo = document.getElementById('modal-info');
+        const closeModalBtn = document.getElementById('close-modal');
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            // 设置当前年份
+            currentYearEl.textContent = new Date().getFullYear();
+            
+            // 更新当前时间
+            updateCurrentTime();
+            setInterval(updateCurrentTime, 1000);
+            
+            // 加载记录
+            loadRecords();
+            
+            // 加载统计数据
+            loadStatistics();
+
+            // 检查登录状态
+            checkLoginStatus();
+
+            // 事件监听
+            refreshBtn.addEventListener('click', () => {
+                currentPage = 1;
+                loadRecords();
+            });
+            
+            prevPageBtn.addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    loadRecords();
+                }
+            });
+            
+            nextPageBtn.addEventListener('click', () => {
+                if (currentPage * recordsPerPage < totalRecords) {
+                    currentPage++;
+                    loadRecords();
+                }
+            });
+            
+            closeModalBtn.addEventListener('click', () => {
+                photoModal.classList.remove('flex');
+                photoModal.classList.add('hidden');
+            });
+            
+            // 点击模态框外部关闭
+            photoModal.addEventListener('click', (e) => {
+                if (e.target === photoModal) {
+                    photoModal.classList.remove('flex');
+                    photoModal.classList.add('hidden');
+                }
+            });
+
+            // 登出按钮事件
+            document.getElementById('logout-btn').addEventListener('click', logout);
+
+            function startVideoStream() {
+                const liveVideo = document.getElementById('live-video');
+                // 显示加载状态
+                liveVideo.src = '';
+                liveVideo.alt = '加载视频流中...';
+                
+                // 视频流地址（注意app_httpd.c中服务器端口是8080）
+                const streamUrl = VIDEO_URL.replace(/:\d+/, ':8080') + '/stream';
+                
+                // 加载视频流
+                liveVideo.src = streamUrl;
+                
+                // 添加错误处理
+                liveVideo.onerror = function() {
+                    liveVideo.alt = '视频流加载失败，点击重试';
+                    // 5秒后自动重试
+                    setTimeout(() => {
+                        if (!videoModal.classList.contains('hidden')) {
+                            startVideoStream();
+                        }
+                    }, 5000);
+                };
+            }
+
+            // 视频弹窗相关元素
+            const videoModal = document.getElementById('video-modal');
+            const videoModalBackdrop = document.getElementById('video-modal-backdrop');
+            const openVideoBtn = document.getElementById('open-video-btn');
+            const closeVideoBtn = document.getElementById('close-video-btn');
+            const liveVideo = document.getElementById('live-video');
+
+            // 打开视频弹窗
+            openVideoBtn.addEventListener('click', () => {
+                videoModal.classList.remove('hidden');
+                videoModal.classList.add('flex');
+                // 开始加载视频流
+                startVideoStream();
+            });
+
+            // 关闭视频弹窗
+            function closeVideoModal() {
+                videoModal.classList.add('hidden'); // 隐藏悬浮层
+                videoModal.classList.remove('flex');
+                // 停止视频流（清空图片源，避免占用资源）
+                liveVideo.src = '';
+                liveVideo.onerror = null; // 清除错误处理
+            }
+
+            closeVideoBtn.addEventListener('click', closeVideoModal);
+            videoModalBackdrop.addEventListener('click', closeVideoModal);
+        });
+
+        // 在DOMContentLoaded事件监听中添加
+        document.getElementById('select-all').addEventListener('change', function(e) {
+            const checkboxes = document.querySelectorAll('.record-checkbox');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = e.target.checked;
+            });
+        });
+
+        document.getElementById('batch-delete-btn').addEventListener('click', batchDeleteRecords);
+
+        // 批量删除函数
+        function batchDeleteRecords() {
+            const selectedCheckboxes = document.querySelectorAll('.record-checkbox:checked');
+            if (selectedCheckboxes.length === 0) {
+                alert('Seleccione primero el registro que desea eliminar'); // 请选择要删除的记录
+                return;
+            }
+            
+            if (confirm(`Estás seguro de que quieres eliminar el seleccionado ${selectedCheckboxes.length} tira registro?`)) { //确定要删除选中的 X 条记录吗？
+                const ids = Array.from(selectedCheckboxes).map(cb => cb.getAttribute('data-id'));
+                
+                fetch(`${SERVER_URL}/api/records/batch`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ ids: ids })
+                })
+                .then(response => {
+                    if (response.ok) {
+                        alert('批量删除成功/Eliminación exitosa');
+                        loadRecords(); // 重新加载记录
+                        loadStatistics(); // 更新统计
+                        // 取消全选状态
+                        document.getElementById('select-all').checked = false;
+                    } else {
+                        alert('批量删除失败/Falló la eliminación');
+                    }
+                })
+                .catch(error => {
+                    console.error('批量删除错误/Error de eliminación:', error);
+                    alert('删除时发生错误/Se produjo un error durante la eliminación');
+                });
+            }
+        }
+        
+        // 更新当前时间
+        function updateCurrentTime() {
+            const now = new Date();
+            currentTimeEl.textContent = now.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        }
+        
+        // 加载记录
+        async function loadRecords() {
+            try {
+                // 显示加载状态
+                recordsTable.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="px-6 py-12 text-center text-neutral">
+                            <i class="fa fa-circle-o-notch fa-spin text-2xl mb-2 block"></i>
+                            Cargando registros...
+                        </td>
+                    </tr>
+                `;
+                
+                // 构建查询参数
+                const eventType = eventTypeSelect.value;
+                const filterDate = filterDateInput.value;
+                
+                let url = `${SERVER_URL}/api/records?page=${currentPage}&per_page=${recordsPerPage}`;
+                if (eventType !== 'all') url += `&type=${eventType}`;
+                if (filterDate) url += `&date=${filterDate}`;
+                
+                // 发送请求
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('获取记录失败/No se pudo recuperar el registro');
+                
+                const data = await response.json();
+                totalRecords = data.total;
+                
+                // 更新表格
+                if (data.records.length === 0) {
+                    recordsTable.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="px-6 py-12 text-center text-neutral">
+                                <i class="fa fa-inbox text-2xl mb-2 block"></i>
+                                没有找到记录/No se encontraron registros.
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    recordsTable.innerHTML = data.records.map(record => `
+                        <tr class="hover:bg-gray-50 transition-colors fade-in">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <input type="checkbox" class="record-checkbox rounded text-primary focus:ring-primary" 
+                                    data-id="${record.id}" data-image="${record.image_path}">
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">${record.id}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                                    ${record.event_type === 'deposit' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                    ${record.event_type === 'deposit' ? '存入/Deposito' : '取出/Sacar'}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-neutral">
+                                ${new Date(record.timestamp).toLocaleString('zh-CN')}
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex space-x-2">
+                                    <button class="text-primary hover:text-primary/80" 
+                                        onclick="showPhoto('${record.image_path}', '${record.event_type}', '${record.timestamp}')">
+                                        <i class="fa fa-image mr-1"></i> 查看照片/Chequear imagen
+                                    </button>
+                                    <button class="text-danger hover:text-danger/80" 
+                                        onclick="deleteRecord(${record.id}, '${record.image_path}')">
+                                        <i class="fa fa-trash mr-1"></i> 删除/Eliminar
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+                
+                // 更新分页信息
+                shownCountEl.textContent = data.records.length;
+                totalCountEl.textContent = totalRecords;
+                
+                // 更新分页按钮状态
+                prevPageBtn.disabled = currentPage <= 1;
+                nextPageBtn.disabled = currentPage * recordsPerPage >= totalRecords;
+                
+            } catch (error) {
+                console.error('加载记录错误/Error al cargar el registro:', error);
+                recordsTable.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="px-6 py-12 text-center text-danger">
+                            <i class="fa fa-exclamation-triangle text-2xl mb-2 block"></i>
+                            加载记录失败，稍后重试/No se pudieron cargar los registros, inténtelo de nuevo más tarde.
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+        
+        // 加载统计数据
+        async function loadStatistics() {
+            try {
+                // 1. 发送请求到统计接口（确保地址是树莓派的IP+端口，和.env一致）
+                const response = await fetch(`${SERVER_URL}/api/statistics`, {
+                method: 'GET',
+                credentials: 'include'
+                });
+
+                // 2. 检查接口是否成功（状态码200-299为成功）
+                if (!response.ok) {
+                throw new Error(`Error en la solicitud a la API, código de estado:${response.status}`); //接口请求失败，状态码
+                }
+
+                // 3. 解析后端返回的JSON数据
+                const result = await response.json();  // result是完整的返回对象
+
+                // 4. 正确读取嵌套在data里的统计数据（核心修复点）
+                const statsData = result.data;  // 先拿到data字段里的实际数据
+                const todayDeposits = statsData.today_deposits;  // 今日存入（正确路径）
+                const todayTakeouts = statsData.today_takeouts;  // 今日取出（正确路径）
+                const totalRecords = statsData.total_records;    // 总记录数（正确路径）
+                const todayDate = statsData.today_date;          // 统计日期（正确路径）
+
+                // 5. 将数据渲染到网页上（对应HTML中的元素ID）
+                document.getElementById('today-deposits').textContent = todayDeposits;
+                document.getElementById('today-takeouts').textContent = todayTakeouts;
+                document.getElementById('total-records').textContent = totalRecords;
+                document.getElementById('today-date').textContent = `统计日期/Fechas estadísticas:${todayDate}`;
+
+            } catch (error) {
+                // 出错时显示“获取失败”，避免一直加载中
+                document.getElementById('today-deposits').textContent = '获取失败/No se pudo recuperar';
+                document.getElementById('today-takeouts').textContent = '获取失败/No se pudo recuperar';
+                document.getElementById('total-records').textContent = '获取失败/No se pudo recuperar';
+                document.getElementById('today-date').textContent = '统计日期/Fechas estadísticas:获取失败/No se pudo recuperar';
+                console.error('Estadísticas de carga de errores：', error);  // 按F12可查看具体错误
+            }
+        }
+
+        // 检查登录状态（获取当前用户信息）
+        async function checkLoginStatus() {
+            try {
+                const response = await fetch(`${SERVER_URL}/api/auth/me`, {
+                    method: 'GET',
+                    credentials: 'include'  // 携带Session Cookie（关键：确保后端能识别登录状态）
+                });
+                
+                if (response.status === 401) {
+                    // 401：未登录，跳转登录页
+                    window.location.href = '/login';
+                    return;
+                } else if (!response.ok) {
+                    // 其他错误（如404、500）：不跳转，仅提示
+                    throw new Error(`接口请求失败/La solicitud a la API falló:${response.status}`);
+                }
+                
+                // 成功获取用户信息，显示在页面上
+                const userData = await response.json();
+                document.getElementById('currentUser').textContent = `Usuario actual:${userData.username}`;
+                // 可选：将用户名存入本地存储，避免重复请求
+                sessionStorage.setItem('username', userData.username);
+                
+            } catch (error) {
+                console.error('No se pudo recuperar la información del usuario:', error);
+                // 错误时不强制跳转，仅显示默认文本（避免循环跳转）
+                document.getElementById('currentUser').textContent = 'Usuario actual:desconocido';
+            }
+        }
+
+        // 登出功能
+        async function logout() {
+            if (confirm('Seguro que quieres cerrar sesión?')) {
+                try {
+                    const response = await fetch(`${SERVER_URL}/api/auth/logout`, {
+                        method: 'POST',
+                        credentials: 'include' // 携带cookie
+                    });
+                    
+                    if (response.ok) {
+                        // 登出成功，跳转到登录页
+                        window.location.href = '/login';
+                    } else {
+                        alert('登出失败，请重试/Error al cerrar sesión, inténtelo de nuevo.');
+                    }
+                } catch (error) {
+                    console.error('登出错误/Error al cerrar sesión:', error);
+                    alert('登出时发生错误/Se produjo un error al cerrar la sesión');
+                }
+            }
+        }
+
+
+    </script>
+</body>
+</html>

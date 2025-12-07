@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paqueteria Inteligente - Registro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: url('https://picsum.photos/id/1043/1920/1080') no-repeat center center fixed;
+            background-size: cover;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .register-container {
+            max-width: 400px;
+            width: 100%;
+            padding: 2.5rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(5px);
+        }
+        .form-title {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        .error-message, .success-message {
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+            display: none;
+        }
+        .error-message { color: #dc3545; }
+        .success-message { color: #198754; }
+        .form-control:focus {
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+            border-color: #3b82f6;
+        }
+        .btn-primary {
+            background-color: #3b82f6;
+            border-color: #3b82f6;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            background-color: #2563eb;
+            transform: translateY(-2px);
+        }
+        .text-center a {
+            transition: color 0.3s ease;
+        }
+        .text-center a:hover {
+            color: #2563eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="register-container">
+        <h2 class="form-title">Paqueteria Inteligente</h2>
+        <h5 class="text-center text-muted mb-4">Registro de usuario</h5>
+        
+        <!-- 注册表单 -->
+        <form id="registerForm">
+            <div class="mb-3">
+                <label for="username" class="form-label">Usuario</label>
+                <input type="text" class="form-control" id="username" placeholder="3-20 bpersonaje" required>
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label">Contraseña</label>
+                <input type="password" class="form-control" id="password" placeholder="Minimo 6 personaje " required>
+            </div>
+            <div id="registerError" class="error-message"></div>
+            <div id="registerSuccess" class="success-message"></div>
+            <button type="submit" class="btn btn-primary w-100">Registro</button>
+            <div class="text-center mt-3">
+                <span class="text-muted">Ya tenia una cuanta?</span>
+                <a href="/login" class="text-primary">Return Login</a>
+            </div>
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 注册表单提交事件
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const errorEl = document.getElementById('registerError');
+            const successEl = document.getElementById('registerSuccess');
+
+            // 清空之前的提示
+            errorEl.style.display = 'none';
+            successEl.style.display = 'none';
+
+            try {
+                // 发送注册请求到后端接口
+                const response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const result = await response.json();
+
+                if (response.ok) {
+                    // 注册成功：显示提示并3秒后跳转登录页
+                    successEl.textContent = result.message || 'Registro exitoso!';
+                    successEl.style.display = 'block';
+                    setTimeout(() => {
+                        window.location.href = '/login';
+                    }, 3000);
+                } else {
+                    // 注册失败：显示错误
+                    errorEl.textContent = result.error || 'El registro falló, por favor inténtelo de nuevo';
+                    errorEl.style.display = 'block';
+                }
+            } catch (err) {
+                errorEl.textContent = 'Error de red, compruebe su conexión';
+                errorEl.style.display = 'block';
+                console.error('Error de registro:', err);
+            }
+        });
+    </script>
+</body>
+</html>

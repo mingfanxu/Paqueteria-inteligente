@@ -1,0 +1,6 @@
+nvs,        data, nvs,    0x9000,  0x4000,
+otadata,    data, ota,    0xd000,  0x2000,
+app0,       app,  ota_0,  0x10000, 0x200000,  # APP 分区：2MB（0x200000 = 2*1024*1024）
+app1,       app,  ota_1,  0x210000, 0x200000,  # OTA 备份分区：2MB（可选，保留也不影响）
+eeprom,     data, 0x99,   0x410000, 0x1000,
+spiffs,     data, spiffs, 0x411000, 0x7F000,   # 文件系统分区：508KB（剩余空间）
